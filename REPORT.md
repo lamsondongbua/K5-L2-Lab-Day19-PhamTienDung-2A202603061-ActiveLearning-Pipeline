@@ -4,10 +4,10 @@ Giữ các đề mục và điền nội dung vào từng chỗ trống. Nếu c
 
 ## 1. Dữ liệu
 
-- **Weight khởi tạo** …
-- **Số ảnh test và số box theo từng lớp** (`car`, `truck`, `pedestrian`) …
-- **Cách tôi chọn 20 ảnh vòng 0 và lý do** …
-- **Quy ước tôi tự thêm khi gán nhãn** (kèm ID ảnh nếu có) …
+- **Weight khởi tạo:** `yolo26n.pt` (COCO), dùng chung cho baseline và mọi vòng. Cấu hình train giữ nguyên: 50 epoch, ảnh 640, `freeze=23`.
+- **Số ảnh test và số box theo từng lớp:** 30 ảnh, 100 box: `car` 80, `truck` 9, `pedestrian` 11 (theo `gt` trong `metrics.json`). `truck` và `pedestrian` có rất ít box nên AP50 của hai lớp này dao động mạnh.
+- **Cách tôi chọn 20 ảnh vòng 0 và lý do:** Dùng `python tools/al.py init --seed 18` và giữ nguyên danh sách công cụ sinh ra (không sửa tay). Danh sách `selections/round0.txt` trải đều 7 đoạn ghi (R01, R02, R03, R07, R08, R09 mỗi đoạn 3 ảnh, R10 2 ảnh). Lý do: tập train đầu cần nhiều tình huống (ánh sáng, mật độ xe, người đi bộ) thay vì dồn vào một đoạn, và các ảnh cùng đoạn cách nhau ≥ 3 giây nên không gần như trùng nhau.
+- **Quy ước tôi tự thêm khi gán nhãn:** N/A (không đặt quy ước riêng, làm theo `docs/GUIDELINE.md`).
 
 ## 2. Kết quả từng phase
 
@@ -30,8 +30,15 @@ Nếu đã hoàn thành vòng 3, thêm một dòng vào bảng.
 
 ## 4. Phân tích
 
-- **So sánh model sau train với baseline COCO** (dùng AP50 theo từng lớp nếu có) …
-- Lớp nào cải thiện nhiều nhất, lớp nào kém nhất và vì sao? …
+- **So sánh model sau train với baseline COCO** (AP50 theo lớp). *Mới có vòng 0; cập nhật khi xong vòng 1 và 2.*
+
+  | | mAP50 | car | truck | pedestrian | Precision | Recall |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Baseline COCO | 0,666 | 0,905 | 0,299 | 0,794 | 0,816 | 0,800 |
+  | Vòng 0 (20 ảnh) | 0,832 | 0,947 | 0,779 | 0,768 | 0,910 | 0,810 |
+
+  Sau vòng 0, mAP50 tăng +0,166. Theo số đếm (TP/FP/FN): `car` 68/7/12 → 71/3/9; `truck` 5/10/4 → 5/4/4; `pedestrian` 7/1/4 → 5/1/6.
+- Lớp nào cải thiện nhiều nhất, lớp nào kém nhất và vì sao? *(vòng 0)* `truck` tăng nhiều nhất (AP50 0,299 → 0,779). TP giữ nguyên 5, nhưng nhận nhầm giảm từ 10 xuống 4: model COCO hay gán `truck` cho xe khác, còn nhãn của bạn dạy đúng định nghĩa `truck` của bộ này. `pedestrian` là lớp duy nhất giảm (0,794 → 0,768, bỏ sót tăng từ 4 lên 6). Giả thuyết: 20 ảnh train chứa ít người đi bộ, và `freeze=23` chỉ train đầu phát hiện nên model mất bớt độ nhạy COCO với vật nhỏ. Với chỉ 11 box test, chênh lệch 2 box đã đủ gây thay đổi này nên chưa thể kết luận. *[Kiểm tra lại số người đi bộ trong `labels/round0.xml` trước khi giữ giả thuyết này.]*
 - **Lỗi theo ID ảnh** (một ví dụ bỏ sót và một ví dụ nhận nhầm nếu có, kèm giả thuyết cho từng lỗi) …
 - Ảnh model chọn khác gì so với ảnh tôi tự chọn ở vòng 0? …
 
